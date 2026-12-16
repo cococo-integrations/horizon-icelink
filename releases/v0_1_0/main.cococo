@@ -55,6 +55,15 @@ integration_document "this" {
       integration_library.today,
       integration_library.sync,
       integration_library.control,
+      integration_library.handlers,
+    ]
+    actions = [
+      integration_action.list_devices,
+      integration_action.device_status,
+      integration_action.sync_now,
+      integration_action.control_status,
+      integration_action.start_job,
+      integration_action.stop_job,
     ]
     timers = [integration_timer.sync_status]
   }

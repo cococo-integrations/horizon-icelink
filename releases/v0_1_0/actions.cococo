@@ -1,0 +1,100 @@
+# Actions run by hand, by the CLI plugin or by an app. Only the two whose
+# descriptions begin "Changes the machine" act on a machine, and the integration
+# refuses them unless allowControl is set.
+
+integration_action "list_devices" {
+  name        = "list_devices"
+  label       = "List devices"
+  description = "List the machines iCE LiNK knows, with the work centre each one reports to. Reads only."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+  }
+  source = file("lua/actions/list_devices.lua")
+}
+
+integration_action "device_status" {
+  name        = "device_status"
+  label       = "Read live status"
+  description = "Read status, speed, counters and current job from iCE LiNK now. Reads only, and records nothing."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      device_ids = { type = "array", items = { type = "string", minLength = 1 }, description = "iCE LiNK device IDs. Leave out for every machine." }
+    }
+  }
+  source = file("lua/actions/device_status.lua")
+}
+
+integration_action "sync_now" {
+  name        = "sync_now"
+  label       = "Record status now"
+  description = "Read every machine once and record its status on its work centre, whether or not the schedule is on. Changes nothing in iCE LiNK."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+  }
+  source = file("lua/actions/sync_now.lua")
+}
+
+integration_action "control_status" {
+  name        = "control_status"
+  label       = "Is control on?"
+  description = "Whether this installation may start and stop jobs, and whether an operator is configured. Contacts nothing."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+  }
+  source = file("lua/actions/control_status.lua")
+}
+
+integration_action "start_job" {
+  name        = "start_job"
+  label       = "Start a job on a machine"
+  description = "Changes the machine: starts a barcode job. Refused unless control is on. A job ID iCE LiNK does not know is registered as a new job."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["device_id", "job_id"]
+    properties = {
+      device_id = { type = "string", minLength = 1, pattern = "^[^/]+$", description = "iCE LiNK device ID." }
+      job_id    = { type = "string", minLength = 1, pattern = "^[^/]+$", description = "Job ID." }
+      details = {
+        type                 = "object"
+        additionalProperties = false
+        description          = "Optional job details."
+        properties = {
+          paper        = { type = "string", description = "Paper product name." }
+          paper_size_x = { type = "number", description = "Sheet size across the fold direction, mm." }
+          paper_size_y = { type = "number", description = "Sheet size along the fold direction, mm." }
+          page_numbers = { type = "integer", description = "Pages in one signature, both sides." }
+          grain        = { type = "integer", enum = [0, 1], description = "0 parallel, 1 perpendicular." }
+          weight       = { type = "number", description = "Sheet weight." }
+          fold         = { type = "integer", enum = [0, 1, 2], description = "0 glued, 1 stitched, 2 other." }
+          signature    = { type = "string", description = "Imposition, for example 8-page fold." }
+          printer      = { type = "integer", enum = [1, 2, 3, 4], description = "1 offset, 2 inkjet, 3 dry toner, 4 liquid toner." }
+        }
+      }
+    }
+  }
+  source = file("lua/actions/start_job.lua")
+}
+
+integration_action "stop_job" {
+  name        = "stop_job"
+  label       = "Stop a job on a machine"
+  description = "Changes the machine: stops or pauses a barcode job (iCE LiNK has one call for both). Refused unless control is on and an operator is configured."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["device_id", "job_id"]
+    properties = {
+      device_id = { type = "string", minLength = 1, pattern = "^[^/]+$", description = "iCE LiNK device ID." }
+      job_id    = { type = "string", minLength = 1, pattern = "^[^/]+$", description = "Job ID." }
+      ok        = { type = "integer", minimum = 0, description = "Corrected number processed, flawed ones included. Only with ng." }
+      ng        = { type = "integer", minimum = 0, description = "Corrected number of flawed products. Only with ok." }
+    }
+  }
+  source = file("lua/actions/stop_job.lua")
+}

@@ -1,1 +1,7 @@
 format = 1
+
+[plugins.horizon-icelink]
+name = "Horizon iCE LiNK"
+path = "plugins/horizon-icelink"
+entry = "plugin.lua"
+capabilities = ["graphql"]

@@ -97,3 +97,8 @@ t.it("does nothing on the timer unless the schedule is on", function()
   f.sync.timer({ scheduleSync = true })
   t.expect(#f.recorded):eq(1)
 end)
+
+t.it("sends an empty problem list as a list", function()
+  local f = fixture({ devices = { D1 }, centers = { ["icelink:d1"] = C1 } })
+  t.expect(json.encode(f.sync.run({}).problems)):eq("[]")
+end)

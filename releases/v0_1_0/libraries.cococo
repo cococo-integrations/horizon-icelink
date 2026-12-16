@@ -58,3 +58,8 @@ integration_library "control" {
   source.test = file("tests/control.test.lua")
 }
 
+integration_library "handlers" {
+  name = "handlers"
+  source = file("lua/libraries/handlers.lua")
+  source.test = file("tests/handlers.test.lua")
+}
