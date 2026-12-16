@@ -22,12 +22,6 @@ local function settings()
   return config
 end
 
--- An empty list would otherwise be encoded as an object.
-local function array(list)
-  if #list == 0 then return json.array() end
-  return list
-end
-
 local function found_devices(config)
   local found, failed = ctx.script.load("icelink").devices(config)
   if found == nil then error("icelink: devices could not be listed: " .. tostring(failed and failed.message)) end
@@ -49,7 +43,7 @@ local function list_devices(config)
       workCenterExternalId = external_id,
     })
   end
-  return { devices = array(devices), skipped = array(found.skipped) }
+  return { devices = devices, skipped = found.skipped }
 end
 
 -- Counters as a list, in numeric order of their keys.
@@ -60,7 +54,7 @@ local function counter_list(device)
     table.insert(list, { key = key, label = labels.label(device.name, key), value = value })
   end
   table.sort(list, function(a, b) return (tonumber(a.key) or 0) < (tonumber(b.key) or 0) end)
-  return array(list)
+  return list
 end
 
 -- The job last started through CoCoCo, unless the machine says it is on
@@ -107,7 +101,7 @@ local function device_status(input, config)
       startedJob = started_job(record, device),
     })
   end
-  return { readAt = now:format(), devices = array(devices), problems = array(status.problems), stopped = status.stopped }
+  return { readAt = now:format(), devices = devices, problems = status.problems, stopped = status.stopped }
 end
 
 function M.command(name, input)

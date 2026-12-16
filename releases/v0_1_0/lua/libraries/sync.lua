@@ -65,9 +65,7 @@ function M.run(config)
   else
     ctx.log.info(line, {})
   end
-  -- An empty table would be encoded as an object.
-  local reported = #problems > 0 and problems or json.array()
-  return { devices = #devices, recorded = recorded, problems = reported, stopped = stopped }
+  return { devices = #devices, recorded = recorded, problems = problems, stopped = stopped }
 end
 
 -- The timer fires every minute whatever the setting.
