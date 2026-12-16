@@ -1,0 +1,429 @@
+{
+  "$defs": {
+    "ComponentContract": {
+      "additionalProperties": false,
+      "properties": {
+        "props": {
+          "items": {
+            "$ref": "#/$defs/PropDef"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/$defs/SlotDef"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PortalAsset": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "type": "object"
+    },
+    "PortalComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "$ref": "#/$defs/ComponentContract"
+        },
+        "name": {
+          "description": "Flat lowercase kebab-case component name invoked as <ui:name>.",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "server": {
+          "format": "lua",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-cococo-test-contract": "lua-pure.testing.json"
+        },
+        "serverSecurity": {
+          "default": "pure",
+          "enum": [
+            "pure",
+            "privileged"
+          ],
+          "type": "string"
+        },
+        "style": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "template"
+      ],
+      "type": "object"
+    },
+    "PortalHandler": {
+      "additionalProperties": false,
+      "properties": {
+        "inputSchema": {
+          "default": {
+            "type": "object"
+          },
+          "description": "JSON Schema validating handler input.",
+          "type": "object"
+        },
+        "mode": {
+          "enum": [
+            "read",
+            "action"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "type": "string"
+        },
+        "outputSchema": {
+          "default": {
+            "type": "object"
+          },
+          "description": "JSON Schema validating handler output.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "PortalLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "template"
+      ],
+      "type": "object"
+    },
+    "PortalLibrary": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "format": "lua",
+          "type": "string",
+          "x-cococo-test-contract": "lua-normal.testing.json"
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "type": "object"
+    },
+    "PortalPage": {
+      "additionalProperties": false,
+      "properties": {
+        "handlers": {
+          "items": {
+            "$ref": "#/$defs/PortalHandler"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "route": {
+          "description": "URL route pattern such as '/' or '/customers/:customerId'.",
+          "pattern": "^/(?:[^\\s?#/]+(?:/[^\\s?#/]+)*)?$",
+          "type": "string"
+        },
+        "server": {
+          "description": "Page-local Lua module exporting the handlers declared in `handlers`.",
+          "format": "lua",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-cococo-test-contract": "lua-normal.testing.json"
+        },
+        "style": {
+          "description": "Optional page-local CSS inlined when this page renders.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "template": {
+          "description": "HTML5 + CococoJinja body fragment template.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "route",
+        "template"
+      ],
+      "type": "object"
+    },
+    "PortalRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^/api(/.*)?$",
+          "type": "string"
+        },
+        "source": {
+          "format": "lua",
+          "type": "string",
+          "x-cococo-test-contract": "lua-normal.testing.json"
+        }
+      },
+      "required": [
+        "method",
+        "path",
+        "source"
+      ],
+      "type": "object"
+    },
+    "PortalStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "css": {
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "css"
+      ],
+      "type": "object"
+    },
+    "PortalTool": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "destructive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "idempotent": {
+          "default": false,
+          "type": "boolean"
+        },
+        "inputSchema": {
+          "default": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "openWorld": {
+          "default": false,
+          "type": "boolean"
+        },
+        "outputSchema": {
+          "default": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "readOnly": {
+          "default": false,
+          "type": "boolean"
+        },
+        "source": {
+          "format": "lua",
+          "type": "string",
+          "x-cococo-test-contract": "lua-normal.testing.json"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "source"
+      ],
+      "type": "object"
+    },
+    "PropDef": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {},
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "nullable": {
+          "default": false,
+          "type": "boolean"
+        },
+        "prop_type": {
+          "type": "object"
+        },
+        "required": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "prop_type"
+      ],
+      "type": "object"
+    },
+    "SlotDef": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://schemas.wearecococo.com/portal/v2/portal-site.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Typed parts of a CoCoCo PortalSite version (GraphQL-native & JSON bundle contract).",
+  "properties": {
+    "assets": {
+      "description": "Text static assets served at /<path>.",
+      "items": {
+        "$ref": "#/$defs/PortalAsset"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "components": {
+      "description": "Site-owned reusable <ui:name> components (override bundled components by name).",
+      "items": {
+        "$ref": "#/$defs/PortalComponent"
+      },
+      "maxItems": 128,
+      "type": "array"
+    },
+    "layout": {
+      "description": "Name of the layout part that wraps every page; omit for host default shell.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "layouts": {
+      "description": "HTML document shells containing exactly one <portal-slot />.",
+      "items": {
+        "$ref": "#/$defs/PortalLayout"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "libraries": {
+      "description": "Shared Lua libraries loaded via require(name).",
+      "items": {
+        "$ref": "#/$defs/PortalLibrary"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "pages": {
+      "description": "Server-rendered HTML pages with route patterns, templates, and local Lua handlers.",
+      "items": {
+        "$ref": "#/$defs/PortalPage"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "routes": {
+      "description": "JSON HTTP endpoints served under /api.",
+      "items": {
+        "$ref": "#/$defs/PortalRoute"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "styles": {
+      "description": "Site stylesheets served at /styles/<name>.css.",
+      "items": {
+        "$ref": "#/$defs/PortalStyle"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "tools": {
+      "description": "Stateless MCP tools exposed at POST /mcp.",
+      "items": {
+        "$ref": "#/$defs/PortalTool"
+      },
+      "maxItems": 256,
+      "type": "array"
+    }
+  },
+  "title": "PortalSiteDocument",
+  "type": "object"
+}

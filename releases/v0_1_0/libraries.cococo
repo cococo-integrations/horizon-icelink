@@ -1,0 +1,18 @@
+integration_library "clock" {
+  name = "clock"
+  source = file("lua/libraries/clock.lua")
+  source.test = file("tests/clock.test.lua")
+}
+
+integration_library "state" {
+  name = "state"
+  source = file("lua/libraries/state.lua")
+  source.test = file("tests/state.test.lua")
+}
+
+integration_library "http" {
+  name = "http"
+  source = file("lua/libraries/http.lua")
+  source.test = file("tests/http.test.lua")
+}
+

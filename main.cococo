@@ -1,0 +1,158 @@
+# Every release label ever published, oldest first. Installed stacks record
+# this history, so labels are never removed or reordered.
+history {
+  releases = ["0.1.0"]
+  default_baseline = "0.1.0"
+}
+
+input "icelink_url" {
+  type = "string"
+  description = "Base URL of the iCE LiNK REST API for your region, including /api/v1 (for example https://eu-rest-api.horizon-icelink.com/api/v1). Request paths are appended to it."
+}
+
+input "account_id" {
+  type = "string"
+  description = "iCE LiNK activation ID of the customer account."
+}
+
+input "username" {
+  type = "string"
+  description = "iCE LiNK user ID. Keep it fixed: changing it can change the language of responses. The password is a secret set on the instance after creation."
+}
+
+input "bot_email" {
+  type = "string"
+  description = "Email for the service account the integration runs as."
+}
+
+input "utc_offset_minutes" {
+  type = "number"
+  description = "The site's standard-time offset from UTC, in minutes (60 for Central European Time). Daylight saving is added separately."
+}
+
+input "daylight_saving" {
+  type = "string"
+  description = "Daylight saving rule: none, or eu (last Sunday of March to last Sunday of October)."
+  default = "none"
+}
+
+input "device_ids" {
+  type = "string"
+  description = "Comma-separated iCE LiNK device IDs to read. Empty to read every device of the account."
+  default = ""
+}
+
+input "schedule_sync" {
+  type = "bool"
+  description = "Record machine status on work centres every minute."
+  default = false
+}
+
+input "allow_control" {
+  type = "bool"
+  description = "Permit start_job and stop_job, which act on real machines."
+  default = false
+}
+
+input "operator_id" {
+  type = "string"
+  description = "iCE LiNK login ID sent as the operator when a job is stopped. Required to stop jobs."
+  default = ""
+}
+
+input "instance_name" {
+  type = "string"
+  description = "Name of the installed integration instance."
+  default = "Horizon iCE LiNK"
+}
+
+input "network_name" {
+  type = "string"
+  description = "Name of the network that groups the iCE LiNK device."
+  default = "Horizon iCE LiNK"
+}
+
+input "device_identifier" {
+  type = "string"
+  description = "Unique identifier of the iCE LiNK API device. Changing it replaces the device."
+  default = "horizon-icelink-api"
+}
+
+network "icelink" {
+  name = input.network_name
+  description = "Horizon iCE LiNK connectivity."
+}
+
+# The cloud API, not a machine. Credentials are not held here: the instance's
+# configuration supplies them when the integration logs in.
+device "icelink_api" {
+  identifier   = input.device_identifier
+  name         = "Horizon iCE LiNK API"
+  deviceType   = "HTTP API"
+  manufacturer = "Horizon"
+  networkId    = network.icelink.id
+  isActive     = true
+
+  outboundProtocols = [{
+    kind     = "HTTP"
+    label    = "iCE LiNK Web API"
+    url      = input.icelink_url
+    authMode = "NONE"
+  }]
+}
+
+# The account the integration runs as, and what it may touch in CoCoCo.
+service_account "icelink" {
+  email = input.bot_email
+  name  = "Horizon iCE LiNK integration"
+}
+
+iam_policy "icelink" {
+  name        = "Horizon iCE LiNK integration"
+  description = "Permissions for recording Horizon machine status on work centres."
+  document = {
+    version = "1"
+    statements = [{ effect = "ALLOW", actions = [
+      "device:read",
+      "workCenter:read", "workCenter:list", "workCenter:write"
+    ], resources = ["*"] }]
+  }
+}
+
+iam_policy_attachment "icelink" {
+  userId   = service_account.icelink.id
+  policyId = iam_policy.icelink.id
+}
+
+integration "icelink" {
+  integrationId = "com.wearecococo.horizon-icelink"
+  publishedVersionId = integration_definition.v0_1_0.id
+}
+
+# Releases, oldest first. Published content is frozen: change a release by
+# adding a new one, appending its label to history.releases above, and
+# pointing publishedVersionId and the instance's definitionId at it.
+module "v0_1_0" { source = "./releases/v0_1_0" }
+integration_definition "v0_1_0" {
+  history { release = "0.1.0" }
+  sourceXML = xmlencode(module.v0_1_0.document)
+}
+
+# The installed instance. The iCE LiNK password is a secret: set it on the
+# instance after creation, never in configuration.
+integration_instance "icelink" {
+  name         = input.instance_name
+  definitionId = integration_definition.v0_1_0.id
+  botUserId    = service_account.icelink.id
+  bindings     = "{\"icelink\":\"${device.icelink_api.id}\"}"
+  config = jsonencode({
+    accountId        = input.account_id
+    username         = input.username
+    utcOffsetMinutes = input.utc_offset_minutes
+    daylightSaving   = input.daylight_saving
+    deviceIds        = input.device_ids
+    scheduleSync     = input.schedule_sync
+    allowControl     = input.allow_control
+    operatorId       = input.operator_id
+  })
+}

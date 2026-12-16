@@ -1,0 +1,301 @@
+{
+  "$defs": {
+    "ComponentContract": {
+      "additionalProperties": false,
+      "properties": {
+        "props": {
+          "items": {
+            "$ref": "#/$defs/PropDef"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/$defs/SlotDef"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PortalComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "$ref": "#/$defs/ComponentContract"
+        },
+        "name": {
+          "description": "Flat lowercase kebab-case component name invoked as <ui:name>.",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "server": {
+          "format": "lua",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-cococo-test-contract": "lua-pure.testing.json"
+        },
+        "serverSecurity": {
+          "default": "pure",
+          "enum": [
+            "pure",
+            "privileged"
+          ],
+          "type": "string"
+        },
+        "style": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "template"
+      ],
+      "type": "object"
+    },
+    "PortalHandler": {
+      "additionalProperties": false,
+      "properties": {
+        "inputSchema": {
+          "default": {
+            "type": "object"
+          },
+          "description": "JSON Schema validating handler input.",
+          "type": "object"
+        },
+        "mode": {
+          "enum": [
+            "read",
+            "action"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "type": "string"
+        },
+        "outputSchema": {
+          "default": {
+            "type": "object"
+          },
+          "description": "JSON Schema validating handler output.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "PortalLibrary": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "format": "lua",
+          "type": "string",
+          "x-cococo-test-contract": "lua-normal.testing.json"
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "type": "object"
+    },
+    "PortalStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "css": {
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "css"
+      ],
+      "type": "object"
+    },
+    "PropDef": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {},
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "nullable": {
+          "default": false,
+          "type": "boolean"
+        },
+        "prop_type": {
+          "type": "object"
+        },
+        "required": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "prop_type"
+      ],
+      "type": "object"
+    },
+    "SlotDef": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://schemas.wearecococo.com/workspace/v2/workspace.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Single-page operational Workspace v2 document rendered by the Rust portal-engine with shared <ui:*> blocks and Lua server handlers.",
+  "properties": {
+    "components": {
+      "default": [],
+      "description": "Optional Workspace-local <ui:name> components (override bundled components by name).",
+      "items": {
+        "$ref": "#/$defs/PortalComponent"
+      },
+      "maxItems": 128,
+      "type": "array"
+    },
+    "format": {
+      "const": "cococo-workspace/2",
+      "description": "Format discriminator pinning the Workspace v2 document contract."
+    },
+    "handlers": {
+      "default": [],
+      "description": "Declared read loaders and write actions executed as the signed-in staff user.",
+      "items": {
+        "$ref": "#/$defs/PortalHandler"
+      },
+      "maxItems": 64,
+      "type": "array"
+    },
+    "icon": {
+      "description": "Optional icon identifier shown in Console navigation.",
+      "maxLength": 64,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "description": "Stable tenant-unique handle (kebab-case slug, e.g. 'press-floor').",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string"
+    },
+    "libraries": {
+      "default": [],
+      "description": "Optional shared Lua libraries loaded via require(name).",
+      "items": {
+        "$ref": "#/$defs/PortalLibrary"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "requiredDomains": {
+      "default": [],
+      "description": "Permission domains required for a signed-in user to see this Workspace.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "role": {
+      "description": "Operational role or audience label (e.g. 'Operations', 'Sales', 'Pre-press').",
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+    },
+    "server": {
+      "description": "Workspace Lua module exporting read loaders and write actions declared in `handlers`.",
+      "format": "lua",
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-cococo-test-contract": "lua-normal.testing.json"
+    },
+    "style": {
+      "description": "Optional Workspace-scoped CSS inlined when rendering.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "styles": {
+      "default": [],
+      "description": "Optional additional stylesheets served under the Workspace mount.",
+      "items": {
+        "$ref": "#/$defs/PortalStyle"
+      },
+      "maxItems": 256,
+      "type": "array"
+    },
+    "template": {
+      "description": "HTML5 + CococoJinja single-page body template using shared <ui:*> operational blocks.",
+      "type": "string"
+    },
+    "title": {
+      "description": "Human-readable Workspace title displayed in navigation and document head.",
+      "maxLength": 160,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "title",
+    "role",
+    "template"
+  ],
+  "title": "WorkspaceDocument",
+  "type": "object"
+}
