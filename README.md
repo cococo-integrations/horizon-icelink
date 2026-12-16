@@ -14,8 +14,8 @@ The module owns the integration and its release, a network and an HTTP device fo
 the iCE LiNK API, the service account with its IAM policy, and the installed
 instance. It does not create work centres.
 
-> **Status: 0.1.2.** Login and reading were tried against a live iCE LiNK account.
-> Starting and stopping a job have only been tested offline.
+> **Status: 0.1.2.** Login, reading and recording status were tried against a live
+> iCE LiNK account. Starting and stopping a job have only been tested offline.
 
 ## Quick start
 
@@ -45,7 +45,7 @@ work_center "folder" {
 1. `cococo modules install .`, then check, plan and apply.
 2. **Set the `password` secret** on the integration instance. It is write-only:
    never put it in configuration or a variables file.
-3. Run `list_devices`. It shows every machine and the external ID its work centre
+3. Start the instance: a new one is paused. Then run `list_devices`. It shows every machine and the external ID its work centre
    needs.
 4. Run `sync_now` and look at the work centres.
 5. Turn on `schedule_sync`.
@@ -82,6 +82,9 @@ Running any Action needs the `integrationInstance:write` permission.
 | `control_status` | no | Whether control is on and an operator is set |
 | `start_job` | **yes** | Starts a barcode job. A job ID iCE LiNK does not know is registered as a new job |
 | `stop_job` | **yes** | Stops or pauses it: iCE LiNK has one call for both |
+
+An empty list in a result arrives as `{}`, not `[]`, although the integration marks
+its lists (seen on the platform in December 2026). Treat both as empty.
 
 ## Starting and stopping machines
 
