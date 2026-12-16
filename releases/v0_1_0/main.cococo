@@ -48,6 +48,8 @@ integration_document "this" {
       integration_library.clock,
       integration_library.state,
       integration_library.http,
+      integration_library.icelink,
+      integration_library.counters,
     ]
   }
 }

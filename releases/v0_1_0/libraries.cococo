@@ -16,3 +16,15 @@ integration_library "http" {
   source.test = file("tests/http.test.lua")
 }
 
+integration_library "icelink" {
+  name = "icelink"
+  source = file("lua/libraries/icelink.lua")
+  source.test = file("tests/icelink.test.lua")
+}
+
+integration_library "counters" {
+  name = "counters"
+  source = file("lua/libraries/counters.lua")
+  source.test = file("tests/counters.test.lua")
+}
+
