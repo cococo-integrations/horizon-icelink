@@ -28,3 +28,27 @@ integration_library "counters" {
   source.test = file("tests/counters.test.lua")
 }
 
+integration_library "status_mapping" {
+  name = "status_mapping"
+  source = file("lua/libraries/status_mapping.lua")
+  source.test = file("tests/status_mapping.test.lua")
+}
+
+integration_library "today" {
+  name = "today"
+  source = file("lua/libraries/today.lua")
+  source.test = file("tests/today.test.lua")
+}
+
+integration_library "cococo" {
+  name = "cococo"
+  source = file("lua/libraries/cococo.lua")
+  source.test = file("tests/cococo.test.lua")
+}
+
+integration_library "sync" {
+  name = "sync"
+  source = file("lua/libraries/sync.lua")
+  source.test = file("tests/sync.test.lua")
+}
+

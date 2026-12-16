@@ -50,7 +50,12 @@ integration_document "this" {
       integration_library.http,
       integration_library.icelink,
       integration_library.counters,
+      integration_library.cococo,
+      integration_library.status_mapping,
+      integration_library.today,
+      integration_library.sync,
     ]
+    timers = [integration_timer.sync_status]
   }
 }
 
