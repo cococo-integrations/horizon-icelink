@@ -110,13 +110,14 @@ end
 -- 7-6 Get the Status of Multiple Devices: POST /devices/status. Reads only,
 -- despite the method.
 -- Returns { devices, problems, stopped? }. A failed batch is a problem and the
--- next is tried, except that a rate limit ends the read.
-function M.status(ids)
+-- next is tried, except that a rate limit ends the read. timeout_ms limits the
+-- wait for each call.
+function M.status(ids, timeout_ms)
   local out = { devices = {}, problems = {} }
   for first = 1, #ids, MAX_DEVICES do
     local batch = {}
     for i = first, math.min(first + MAX_DEVICES - 1, #ids) do table.insert(batch, ids[i]) end
-    local result = request({ method = "POST", path = "/devices/status", json = { device_id = batch } })
+    local result = request({ method = "POST", path = "/devices/status", json = { device_id = batch }, timeoutMs = timeout_ms })
     if result.ok then
       for _, entry in ipairs(list(result.body)) do
         local device = device_of(entry)

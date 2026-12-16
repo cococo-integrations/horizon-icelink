@@ -5,15 +5,18 @@ local M = {}
 
 M.EXTERNAL_PREFIX = "icelink:"
 
-local function record(device, center, duplicate, at, config)
-  local state = ctx.script.load("state")
-  state.save_device(device.deviceId,
-    ctx.script.load("today").update(state.device(device.deviceId), device.counters or {}, at.ms, config))
-
+-- Returns whether the status was recorded, and why not.
+local function record(device, center, duplicate, at)
   local external_id = M.EXTERNAL_PREFIX .. device.deviceId
   if duplicate then return false, "several work centres have the external ID " .. external_id end
   if center == nil then return false, "no work centre has the external ID " .. external_id end
   return ctx.script.load("cococo").record_status(ctx.script.load("status_mapping").build(device, center.id, at.iso))
+end
+
+local function save_count(device, at, config)
+  local state = ctx.script.load("state")
+  local updated = ctx.script.load("today").update(state.device(device.deviceId), device.counters or {}, at.ms, config)
+  if not table.isempty(updated) then state.save_device(device.deviceId, updated) end
 end
 
 -- Returns the machines read, what went wrong, and why the read ended early.
@@ -49,13 +52,16 @@ function M.run(config)
     local centers, duplicates = ctx.script.load("cococo").work_centers()
     for _, device in ipairs(devices) do
       local external_id = M.EXTERNAL_PREFIX .. device.deviceId
-      -- One machine's failure must not cost the others their status.
-      local ran, ok, message = pcall(record, device, centers[external_id], duplicates[external_id] == true, at, config)
+      -- One machine's failure must not cost the others their status, nor a
+      -- failed count its own.
+      local ran, ok, message = pcall(record, device, centers[external_id], duplicates[external_id] == true, at)
       if ran and ok then
         recorded = recorded + 1
       else
         table.insert(problems, "device " .. device.deviceId .. ": " .. tostring(ran and message or ok))
       end
+      local saved, problem = pcall(save_count, device, at, config)
+      if not saved then table.insert(problems, "device " .. device.deviceId .. ": " .. tostring(problem)) end
     end
   end
 

@@ -5,7 +5,10 @@
 
 local M = {}
 
-local TIMEOUT_MS = 25000
+-- A run is ended after 60 seconds. A start takes a login, a counter reading (8
+-- seconds, see control.lua) and the command; these leave room for all three.
+local TIMEOUT_MS = 20000
+local LOGIN_TIMEOUT_MS = 10000
 -- 7-1: "Update the obtained token at least once a day."
 local TOKEN_LIFE_MS = 12 * 60 * 60 * 1000
 local TOKEN_REJECTED = 101
@@ -81,17 +84,19 @@ local function failure_message(status, code, body)
 end
 
 -- Sends one request. Returns { sent, ok, status?, code?, message?, body? }.
-local function send(method, path, query, headers, payload)
-  local ok, response = ctx.device.http("icelink", {
+local function send(method, path, query, headers, payload, timeout)
+  -- A call that overruns can raise instead of returning false. Either way the
+  -- request may have arrived.
+  local ran, ok, response = pcall(ctx.device.http, "icelink", {
     method = method,
     path = path,
     query = query or {},
     headers = headers,
     body = payload,
-    timeoutMs = TIMEOUT_MS,
+    timeoutMs = timeout,
   })
-  if not ok then
-    return { sent = true, ok = false, message = "no answer from iCE LiNK: " .. tostring(response) }
+  if not ran or not ok then
+    return { sent = true, ok = false, message = "no answer from iCE LiNK: " .. tostring(ran and response or ok) }
   end
   local status = response.status
   local body = decode(response.body)
@@ -122,7 +127,7 @@ local function login()
     appli_version = "1.0.0",
     schedule_mode = "no_overtake",
     now = ctx.script.load("clock").local_time(now, config("utcOffsetMinutes", 0), config("daylightSaving", "none")),
-  }))
+  }), LOGIN_TIMEOUT_MS)
   local token = result.ok and result.body and text(result.body.access_token) or nil
   if token == nil then
     return nil, { sent = false, ok = false, status = result.status, code = result.code,
@@ -141,7 +146,7 @@ end
 
 local function rejected(result) return result.status == 401 or result.code == TOKEN_REJECTED end
 
--- op: { method, path, query?, json? }. Returns a result as described at send.
+-- op: { method, path, query?, json?, timeoutMs? }. Returns a result as described at send.
 -- sent = false means iCE LiNK certainly did not act on the request. A request
 -- is sent a second time only when its token was rejected, which also means it
 -- was not acted on. Raises only for missing configuration.
@@ -160,7 +165,7 @@ function M.request(op)
   local function attempt(bearer)
     local headers = { Accept = "application/json", Authorization = "Bearer " .. bearer }
     if payload ~= nil then headers["Content-Type"] = "application/json" end
-    return send(op.method, op.path, op.query, headers, payload)
+    return send(op.method, op.path, op.query, headers, payload, op.timeoutMs or TIMEOUT_MS)
   end
 
   local result = attempt(token)

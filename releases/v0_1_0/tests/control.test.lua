@@ -15,7 +15,8 @@ local function fixture(options)
   t.mock.host("ctx.script.load"):using(function(name)
     if name == "icelink" then
       return {
-        status = function()
+        status = function(_, timeout)
+          f.read_timeout = timeout
           f.calls[#f.calls + 1] = "status"
           if options.read_fails then return { devices = {}, problems = { "no answer" } } end
           return { devices = { { deviceId = "d1", counters = options.counters or { ["0"] = 100 } } }, problems = {} }
@@ -143,4 +144,56 @@ t.it("reports a request that was never sent as failed", function()
   local f = fixture({ result = { sent = false, ok = false, message = "login failed" } })
   t.expect(f.control.start(JOB, ON).outcome):eq("failed")
   t.expect(f.control.stop(JOB, ON).outcome):eq("failed")
+end)
+
+t.it("does not let the counter reading use up a start's time", function()
+  local f = fixture({})
+  f.control.start(JOB, ON)
+  t.expect(f.read_timeout):eq(8000)
+end)
+
+t.it("keeps no counters when the machine has none", function()
+  local f = fixture({ counters = {} })
+  f.control.start(JOB, ON)
+  t.expect(f.saved.job.jobId):eq("j1")
+  t.expect(f.saved.job.counters):is_nil()
+end)
+
+-- 7-3: jobID and the rest are "null" only when the stop itself failed.
+local function stop_error(code, body)
+  local result = failed(code)
+  result.body = body
+  return result
+end
+
+t.it("reports a stop as done when iCE LiNK only lacked its record", function()
+  local f = fixture({ result = stop_error(200, { error_no = 1, error_code = 200, jobID = "j1" }),
+    record = { job = { jobId = "j1", startedAt = 1 } } })
+  local result = f.control.stop(JOB, ON)
+  t.expect(result.outcome):eq("stopped")
+  t.expect(result.code):eq(200)
+  t.expect(f.saves):eq(1)
+end)
+
+t.it("does not take a null job ID for a stop that worked", function()
+  for _, id in ipairs({ "null", "" }) do
+    t.expect(fixture({ result = stop_error(230, { jobID = id }) }).control.stop(JOB, ON).outcome):eq("failed")
+  end
+  t.expect(fixture({ result = stop_error(230, { jobID = json.null() }) }).control.stop(JOB, ON).outcome):eq("failed")
+end)
+
+t.it("calls a stop unknown for codes that belong only to starting", function()
+  for _, code in ipairs({ 210, 220, 520, 610 }) do
+    t.expect(fixture({ result = failed(code) }).control.stop(JOB, ON).outcome):eq("unknown")
+    t.expect(fixture({ result = failed(code) }).control.start(JOB, ON).outcome):eq("failed")
+  end
+end)
+
+t.it("forgets a job that iCE LiNK says is not running", function()
+  for _, code in ipairs({ 200, 230 }) do
+    local f = fixture({ result = failed(code), record = { first = 5, job = { jobId = "j1", startedAt = 1 } } })
+    t.expect(f.control.stop(JOB, ON).outcome):eq("failed")
+    t.expect(f.saves):eq(1)
+    t.expect(f.saved.job):is_nil()
+  end
 end)

@@ -58,16 +58,19 @@ local function counter_list(device)
 end
 
 -- The job last started through CoCoCo, unless the machine says it is on
--- another. done is left out when the counters cannot support it.
+-- another. active is whether the machine reports it now: one that ended at the
+-- machine stays on record until the next start or stop. done is given only while
+-- it is active, since later work also raises the counter.
 local function started_job(record, device)
   local job = record.job
   if type(job) ~= "table" then return nil end
   if device.jobId ~= nil and device.jobId ~= job.jobId then return nil end
   local from = type(job.counters) == "table" and job.counters["0"] or nil
   local total = device.counters["0"]
+  local active = device.jobId ~= nil
   local done = nil
-  if from ~= nil and total ~= nil and total >= from then done = total - from end
-  return { jobId = job.jobId, startedAt = job.startedAt, done = done }
+  if active and from ~= nil and total ~= nil and total >= from then done = total - from end
+  return { jobId = job.jobId, startedAt = job.startedAt, active = active, done = done }
 end
 
 local function device_status(input, config)

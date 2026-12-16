@@ -25,8 +25,11 @@ local function fixture(options)
       end,
     },
     status_mapping = { build = function(_, id) return { workCenterId = id } end },
-    today = { update = function(record) record.day = "today" return record end },
-    state = { device = function() return {} end, save_device = function(id) f.saved[#f.saved + 1] = id end },
+    today = { update = function(record) if not options.no_counter then record.day = "today" end return record end },
+    state = { device = function() return {} end, save_device = function(id)
+      if options.store_fails then error("disk full") end
+      f.saved[#f.saved + 1] = id
+    end },
   }
   t.mock.host("ctx.script.load"):using(function(name) f.loads = f.loads + 1 return libraries[name] end)
   f.sync = subject.load()
@@ -101,4 +104,17 @@ end)
 t.it("sends an empty problem list as a list", function()
   local f = fixture({ devices = { D1 }, centers = { ["icelink:d1"] = C1 } })
   t.expect(json.encode(f.sync.run({}).problems)):eq("[]")
+end)
+
+t.it("records the status even when the day's count cannot be saved", function()
+  local f = fixture({ devices = { D1 }, centers = { ["icelink:d1"] = C1 }, store_fails = true })
+  local result = f.sync.run({})
+  t.expect(result.recorded):eq(1)
+  t.expect(mentions(result.problems, "disk full")):eq(true)
+end)
+
+t.it("saves nothing for a machine without a counter", function()
+  local f = fixture({ devices = { D1 }, centers = { ["icelink:d1"] = C1 }, no_counter = true })
+  t.expect(f.sync.run({}).recorded):eq(1)
+  t.expect(#f.saved):eq(0)
 end)

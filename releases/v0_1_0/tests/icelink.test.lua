@@ -142,3 +142,9 @@ t.it("refuses IDs that cannot be a path segment, before any request", function()
   end
   t.expect(#f.ops):eq(0)
 end)
+
+t.it("passes on how long to wait for a status", function()
+  local f = fixture()
+  f.icelink.status({ "d1" }, 8000)
+  t.expect(f.ops[1].timeoutMs):eq(8000)
+end)

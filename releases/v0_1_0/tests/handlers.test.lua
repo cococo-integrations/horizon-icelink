@@ -105,13 +105,20 @@ end
 t.it("counts a job started through CoCoCo", function()
   t.expect(started("j1", 954, { ["0"] = 900 }).done):eq(54)
   t.expect(started("j1", 954, { ["0"] = 900 }).jobId):eq("j1")
-  t.expect(started(nil, 954, { ["0"] = 900 }).done):eq(54)
+  t.expect(started("j1", 954, { ["0"] = 900 }).active):eq(true)
 end)
 
 t.it("gives no job count it cannot stand behind", function()
   t.expect(started("j1", 954, nil).done):is_nil()
   t.expect(started("j1", 10, { ["0"] = 900 }).done):is_nil()
   t.expect(started("other", 954, { ["0"] = 900 })):is_nil()
+end)
+
+t.it("does not present a job the machine no longer reports as running", function()
+  local job = started(nil, 954, { ["0"] = 900 })
+  t.expect(job.jobId):eq("j1")
+  t.expect(job.active):eq(false)
+  t.expect(job.done):is_nil()
 end)
 
 t.it("never returns the password or token", function()
