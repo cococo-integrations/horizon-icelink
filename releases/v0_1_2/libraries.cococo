@@ -1,0 +1,65 @@
+integration_library "clock" {
+  name = "clock"
+  source = file("lua/libraries/clock.lua")
+  source.test = file("tests/clock.test.lua")
+}
+
+integration_library "state" {
+  name = "state"
+  source = file("lua/libraries/state.lua")
+  source.test = file("tests/state.test.lua")
+}
+
+integration_library "http" {
+  name = "http"
+  source = file("lua/libraries/http.lua")
+  source.test = file("tests/http.test.lua")
+}
+
+integration_library "icelink" {
+  name = "icelink"
+  source = file("lua/libraries/icelink.lua")
+  source.test = file("tests/icelink.test.lua")
+}
+
+integration_library "counters" {
+  name = "counters"
+  source = file("lua/libraries/counters.lua")
+  source.test = file("tests/counters.test.lua")
+}
+
+integration_library "status_mapping" {
+  name = "status_mapping"
+  source = file("lua/libraries/status_mapping.lua")
+  source.test = file("tests/status_mapping.test.lua")
+}
+
+integration_library "today" {
+  name = "today"
+  source = file("lua/libraries/today.lua")
+  source.test = file("tests/today.test.lua")
+}
+
+integration_library "cococo" {
+  name = "cococo"
+  source = file("lua/libraries/cococo.lua")
+  source.test = file("tests/cococo.test.lua")
+}
+
+integration_library "sync" {
+  name = "sync"
+  source = file("lua/libraries/sync.lua")
+  source.test = file("tests/sync.test.lua")
+}
+
+integration_library "control" {
+  name = "control"
+  source = file("lua/libraries/control.lua")
+  source.test = file("tests/control.test.lua")
+}
+
+integration_library "handlers" {
+  name = "handlers"
+  source = file("lua/libraries/handlers.lua")
+  source.test = file("tests/handlers.test.lua")
+}

@@ -4,7 +4,7 @@ output "integration_id" {
 }
 output "definition_id" {
   type = "identity<integration_definition>"
-  value = integration_definition.v0_1_1.id
+  value = integration_definition.v0_1_2.id
 }
 output "device_id" {
   type = "identity<device>"

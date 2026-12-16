@@ -14,7 +14,7 @@ The module owns the integration and its release, a network and an HTTP device fo
 the iCE LiNK API, the service account with its IAM policy, and the installed
 instance. It does not create work centres.
 
-> **Status: 0.1.1.** Login and reading were tried against a live iCE LiNK account.
+> **Status: 0.1.2.** Login and reading were tried against a live iCE LiNK account.
 > Starting and stopping a job have only been tested offline.
 
 ## Quick start
@@ -24,7 +24,7 @@ You need an iCE LiNK account with an Automation or Enterprise license.
 ```hcl
 module "icelink" {
   source = "github:cococo-integrations/horizon-icelink"
-  ref    = "v0.1.1"
+  ref    = "v0.1.2"
   inputs = {
     icelink_url        = "https://eu-rest-api.horizon-icelink.com/api/v1"
     account_id         = var.icelink_account_id
