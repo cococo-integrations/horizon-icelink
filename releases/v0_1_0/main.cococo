@@ -54,6 +54,7 @@ integration_document "this" {
       integration_library.status_mapping,
       integration_library.today,
       integration_library.sync,
+      integration_library.control,
     ]
     timers = [integration_timer.sync_status]
   }

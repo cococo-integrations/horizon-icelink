@@ -52,3 +52,9 @@ integration_library "sync" {
   source.test = file("tests/sync.test.lua")
 }
 
+integration_library "control" {
+  name = "control"
+  source = file("lua/libraries/control.lua")
+  source.test = file("tests/control.test.lua")
+}
+
