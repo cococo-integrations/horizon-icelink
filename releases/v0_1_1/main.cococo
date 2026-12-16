@@ -6,7 +6,7 @@ integration_resource_requirement "icelink" {
 
 integration_document "this" {
   integrationId = "com.wearecococo.horizon-icelink"
-  version = "0.1.0"
+  version = "0.1.1"
   sdkVersion = "2.0"
   description = "Horizon finishing machines: status from iCE LiNK, and start and stop of barcode jobs when permitted."
   timeoutMs = 60000

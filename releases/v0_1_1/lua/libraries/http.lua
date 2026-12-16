@@ -86,15 +86,18 @@ end
 -- Sends one request. Returns { sent, ok, status?, code?, message?, body? }.
 local function send(method, path, query, headers, payload, timeout)
   -- A call that overruns can raise instead of returning false. Either way the
-  -- request may have arrived.
-  local ran, ok, response = pcall(ctx.device.http, "icelink", {
-    method = method,
-    path = path,
-    query = query or {},
-    headers = headers,
-    body = payload,
-    timeoutMs = timeout,
-  })
+  -- request may have arrived. The platform refuses pcall on its own functions, so
+  -- the call is wrapped; the offline tests do not enforce that.
+  local ran, ok, response = pcall(function()
+    return ctx.device.http("icelink", {
+      method = method,
+      path = path,
+      query = query or {},
+      headers = headers,
+      body = payload,
+      timeoutMs = timeout,
+    })
+  end)
   if not ran or not ok then
     return { sent = true, ok = false, message = "no answer from iCE LiNK: " .. tostring(ran and response or ok) }
   end
