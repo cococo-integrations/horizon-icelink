@@ -2,8 +2,8 @@
 # this history, so labels are never removed or reordered. 0.1.0 is not kept
 # here: it could not reach iCE LiNK, and was only ever on a test instance.
 history {
-  releases = ["0.1.0", "0.1.1", "0.1.2"]
-  default_baseline = "0.1.2"
+  releases = ["0.1.0", "0.1.1", "0.1.2", "0.2.0"]
+  default_baseline = "0.2.0"
 }
 
 input "icelink_url" {
@@ -46,6 +46,12 @@ input "device_ids" {
 input "schedule_sync" {
   type = "bool"
   description = "Record machine status on work centres every minute."
+  default = false
+}
+
+input "record_production" {
+  type = "bool"
+  description = "With schedule_sync, also record counts, progress and a production report for each run. Creates no jobs."
   default = false
 }
 
@@ -110,12 +116,15 @@ service_account "icelink" {
 
 iam_policy "icelink" {
   name        = "Horizon iCE LiNK integration"
-  description = "Permissions for recording Horizon machine status on work centres."
+  description = "Permissions for recording Horizon machine status and production on work centres."
   document = {
     version = "1"
     statements = [{ effect = "ALLOW", actions = [
       "device:read",
-      "workCenter:read", "workCenter:list", "workCenter:write"
+      "workCenter:read", "workCenter:list", "workCenter:write",
+      "metric:read", "metric:list", "metric:write",
+      "progressPoint:write", "productionReport:write",
+      "job:read", "job:list", "operation:read", "operation:list"
     ], resources = ["*"] }]
   }
 }
@@ -127,7 +136,7 @@ iam_policy_attachment "icelink" {
 
 integration "icelink" {
   integrationId = "com.wearecococo.horizon-icelink"
-  publishedVersionId = integration_definition.v0_1_2.id
+  publishedVersionId = integration_definition.v0_2_0.id
 }
 
 # Releases, oldest first. Published content is frozen: change a release by
@@ -145,11 +154,17 @@ integration_definition "v0_1_2" {
   sourceXML = xmlencode(module.v0_1_2.document)
 }
 
+module "v0_2_0" { source = "./releases/v0_2_0" }
+integration_definition "v0_2_0" {
+  history { release = "0.2.0" }
+  sourceXML = xmlencode(module.v0_2_0.document)
+}
+
 # The installed instance. The iCE LiNK password is a secret: set it on the
 # instance after creation, never in configuration.
 integration_instance "icelink" {
   name         = input.instance_name
-  definitionId = integration_definition.v0_1_2.id
+  definitionId = integration_definition.v0_2_0.id
   botUserId    = service_account.icelink.id
   bindings     = "{\"icelink\":\"${device.icelink_api.id}\"}"
   config = jsonencode({
@@ -159,6 +174,7 @@ integration_instance "icelink" {
     daylightSaving   = input.daylight_saving
     deviceIds        = input.device_ids
     scheduleSync     = input.schedule_sync
+    recordProduction = input.record_production
     allowControl     = input.allow_control
     operatorId       = input.operator_id
   })

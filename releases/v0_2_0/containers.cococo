@@ -1,0 +1,44 @@
+integration_data_container_schema "token_state" {
+  name        = "token_state"
+  description = "The iCE LiNK access token (key token), kept so each run does not log in again."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["token", "obtainedAt"]
+    properties = {
+      token      = { type = "string", description = "The access_token returned by POST /auth/access_token." }
+      obtainedAt = { type = "number", description = "When it was issued, in epoch milliseconds." }
+    }
+  }
+}
+
+integration_data_container_schema "device_state" {
+  name        = "device_state"
+  description = "One machine's count for the local day and the job started through CoCoCo (key: iCE LiNK device ID)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      day     = { type = "string", description = "Local day the count is for, YYYY-MM-DD." }
+      firstAt = { type = "number", description = "When the count's starting reading was taken, in epoch milliseconds." }
+      first   = { type = "number", description = "Counter 0 at that reading." }
+      last    = { type = "number", description = "Counter 0 at the latest reading." }
+      partial = { type = "boolean", description = "True when the count does not cover the whole day." }
+      job = {
+        type                 = "object"
+        description          = "The job last started through CoCoCo, until it is stopped."
+        additionalProperties = false
+        required             = ["jobId", "startedAt"]
+        properties = {
+          jobId     = { type = "string", description = "The iCE LiNK job ID." }
+          startedAt = { type = "number", description = "When it was started, in epoch milliseconds." }
+          counters = {
+            type                 = "object"
+            description          = "Life counters read just before the start."
+            additionalProperties = { type = "number" }
+          }
+        }
+      }
+    }
+  }
+}
