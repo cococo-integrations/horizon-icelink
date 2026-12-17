@@ -10,8 +10,8 @@ local GAP = 5 * 60000
 -- One quiet reading can fall between two sheets or books.
 local QUIET_READINGS = 2
 
-local function copy(from)
-  local out = {}
+local function copy(from: { [string]: any }): { [string]: any }
+  local out: { [string]: any } = {}
   for key, value in pairs(from) do out[key] = value end
   return out
 end
