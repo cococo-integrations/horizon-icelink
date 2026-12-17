@@ -1,0 +1,27 @@
+local t = require("test")
+local subject = require("cococo.subject")
+local counters = subject.load()
+
+t.it("names counters by the model that begins the device name", function()
+  t.expect(counters.label("BQ-500 SBS", "0")):eq("Total Counter")
+  t.expect(counters.label("iCE STITCHLINER Mark V 1", "0")):eq("Total Cutting Counter")
+  t.expect(counters.label("iCE STITCHLINER Mark IV", "2")):eq("Total Counter (ACF)")
+  t.expect(counters.label("AF-408F", "0")):eq("Total Feed Counter")
+  t.expect(counters.label("RD-N4055DM", "0")):eq("Total Feed Counter")
+end)
+
+t.it("finds the model inside a longer name", function()
+  t.expect(counters.label("SmartSlitter SMSL-100", "0")):eq("Total Feed Counter")
+  t.expect(counters.label("SmartStacker", "3")):eq("Total Number of Sheets Delivered to the B2 Stacker")
+end)
+
+t.it("uses the newer panel's meaning", function()
+  t.expect(counters.label("HT-300", "2")):eq("Total Number of Trim Cycles")
+  t.expect(counters.label("HT-300", "0")):eq("Total Number of Trimmed Books")
+end)
+
+t.it("numbers what the specification does not name", function()
+  t.expect(counters.label("AF-408F", "1")):eq("Counter 1")
+  t.expect(counters.label("Unknown", "0")):eq("Counter 0")
+  t.expect(counters.label(nil, "0")):eq("Counter 0")
+end)

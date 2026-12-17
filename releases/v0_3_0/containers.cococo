@@ -1,0 +1,111 @@
+integration_data_container_schema "token_state" {
+  name        = "token_state"
+  description = "The iCE LiNK access token (key token), kept so each run does not log in again."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["token", "obtainedAt"]
+    properties = {
+      token      = { type = "string", description = "The access_token returned by POST /auth/access_token." }
+      obtainedAt = { type = "number", description = "When it was issued, in epoch milliseconds." }
+    }
+  }
+}
+
+integration_data_container_schema "device_state" {
+  name        = "device_state"
+  description = "One machine's count for the local day and the job started through CoCoCo (key: iCE LiNK device ID)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      day     = { type = "string", description = "Local day the count is for, YYYY-MM-DD." }
+      firstAt = { type = "number", description = "When the count's starting reading was taken, in epoch milliseconds." }
+      first   = { type = "number", description = "Counter 0 at that reading." }
+      last    = { type = "number", description = "Counter 0 at the latest reading." }
+      partial = { type = "boolean", description = "True when the count does not cover the whole day." }
+      job = {
+        type                 = "object"
+        description          = "The job last started through CoCoCo, until it is stopped."
+        additionalProperties = false
+        required             = ["jobId", "startedAt"]
+        properties = {
+          jobId     = { type = "string", description = "The iCE LiNK job ID." }
+          startedAt = { type = "number", description = "When it was started, in epoch milliseconds." }
+          counters = {
+            type                 = "object"
+            description          = "Life counters read just before the start."
+            additionalProperties = { type = "number" }
+          }
+        }
+      }
+    }
+  }
+}
+
+integration_data_container_schema "run_state" {
+  name        = "run_state"
+  description = "One machine's latest reading, the run it is in and ended runs not yet reported (key: iCE LiNK device ID)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      at    = { type = "number", description = "When the latest reading was taken, in epoch milliseconds." }
+      count = { type = "number", description = "Counter 0 at that reading." }
+      low = {
+        type                 = "object"
+        description          = "A reading below that one, not yet confirmed by a second."
+        additionalProperties = false
+        required             = ["at", "count"]
+        properties           = { at = { type = "number" }, count = { type = "number" } }
+      }
+      run = {
+        type                 = "object"
+        description          = "The run in progress."
+        additionalProperties = false
+        required             = ["from", "fromCount", "to", "toCount", "idle"]
+        properties = {
+          from      = { type = "number", description = "Start, in epoch milliseconds." }
+          fromCount = { type = "number", description = "Counter 0 at the start." }
+          to        = { type = "number", description = "The last reading at work, in epoch milliseconds." }
+          toCount   = { type = "number", description = "Counter 0 at that reading." }
+          idle      = { type = "number", description = "Quiet readings since." }
+          jobId     = { type = "string", description = "The iCE LiNK job ID, when the machine gave one." }
+          partial   = { type = "boolean", description = "True when the start was missed." }
+        }
+      }
+      pending = {
+        type        = "array"
+        description = "Ended runs whose report is not written yet, oldest first."
+        items = {
+          type                 = "object"
+          additionalProperties = false
+          required             = ["from", "to", "count", "partial"]
+          properties = {
+            from    = { type = "number" }
+            to      = { type = "number" }
+            count   = { type = "number" }
+            partial = { type = "boolean", description = "True when part of the run may be missing." }
+            jobId   = { type = "string" }
+          }
+        }
+      }
+      ids = {
+        type                 = "object"
+        description          = "The machine's CoCoCo metrics: total, speed, error and counter_<number>."
+        additionalProperties = { type = "string" }
+      }
+      link = {
+        type                 = "object"
+        description          = "The CoCoCo job found for a reported job ID, or none."
+        additionalProperties = false
+        required             = ["number"]
+        properties = {
+          number      = { type = "string", description = "The iCE LiNK job ID looked up." }
+          jobId       = { type = "string" }
+          operationId = { type = "string" }
+        }
+      }
+    }
+  }
+}
