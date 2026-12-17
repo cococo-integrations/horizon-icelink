@@ -2,8 +2,8 @@
 # this history, so labels are never removed or reordered. 0.1.0 is not kept
 # here: it could not reach iCE LiNK, and was only ever on a test instance.
 history {
-  releases = ["0.1.0", "0.1.1", "0.1.2", "0.2.0"]
-  default_baseline = "0.2.0"
+  releases = ["0.1.0", "0.1.1", "0.1.2", "0.2.0", "0.2.1"]
+  default_baseline = "0.2.1"
 }
 
 input "icelink_url" {
@@ -136,7 +136,7 @@ iam_policy_attachment "icelink" {
 
 integration "icelink" {
   integrationId = "com.wearecococo.horizon-icelink"
-  publishedVersionId = integration_definition.v0_2_0.id
+  publishedVersionId = integration_definition.v0_2_1.id
 }
 
 # Releases, oldest first. Published content is frozen: change a release by
@@ -160,11 +160,17 @@ integration_definition "v0_2_0" {
   sourceXML = xmlencode(module.v0_2_0.document)
 }
 
+module "v0_2_1" { source = "./releases/v0_2_1" }
+integration_definition "v0_2_1" {
+  history { release = "0.2.1" }
+  sourceXML = xmlencode(module.v0_2_1.document)
+}
+
 # The installed instance. The iCE LiNK password is a secret: set it on the
 # instance after creation, never in configuration.
 integration_instance "icelink" {
   name         = input.instance_name
-  definitionId = integration_definition.v0_2_0.id
+  definitionId = integration_definition.v0_2_1.id
   botUserId    = service_account.icelink.id
   bindings     = "{\"icelink\":\"${device.icelink_api.id}\"}"
   config = jsonencode({

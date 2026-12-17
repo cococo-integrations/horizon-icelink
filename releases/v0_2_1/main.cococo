@@ -1,0 +1,82 @@
+integration_resource_requirement "icelink" {
+  id = "icelink"
+  type = "protocol/http"
+  description = "Horizon iCE LiNK Web API endpoint."
+}
+
+integration_document "this" {
+  integrationId = "com.wearecococo.horizon-icelink"
+  version = "0.2.1"
+  sdkVersion = "2.0"
+  description = "Horizon finishing machines: status and production from iCE LiNK, and start and stop of barcode jobs when permitted."
+  timeoutMs = 60000
+  resources = [integration_resource_requirement.icelink]
+  dataContainerSchemas = [
+    integration_data_container_schema.token_state,
+    integration_data_container_schema.device_state,
+    integration_data_container_schema.run_state,
+  ]
+  policy = {
+    statements = [{
+      effect = "ALLOW"
+      actions = [
+        "device:read", "device:execute",
+        "workCenter:read", "workCenter:list", "workCenter:write",
+        "metric:read", "metric:list", "metric:write",
+        "progressPoint:write", "productionReport:write",
+        "job:read", "job:list", "operation:read", "operation:list",
+      ]
+      resources = ["*"]
+    }]
+  }
+  configurationSchema = {
+    type = "object"
+    additionalProperties = false
+    # The password is an instance secret, set after installation, so it cannot
+    # be required of the configuration document itself.
+    required = ["accountId", "username", "utcOffsetMinutes"]
+    properties = {
+      accountId = { type = "string", title = "iCE LiNK activation ID", minLength = 1 }
+      username = { type = "string", title = "iCE LiNK user ID", minLength = 1 }
+      password = { type = "string", title = "iCE LiNK password", minLength = 1, writeOnly = true, format = "password" }
+      utcOffsetMinutes = { type = "number", title = "Standard-time offset from UTC (minutes)", minimum = -720, maximum = 840 }
+      daylightSaving = { type = "string", title = "Daylight saving rule", enum = ["none", "eu"], default = "none" }
+      deviceIds = { type = "string", title = "Device IDs to read (comma-separated, empty for all)", default = "" }
+      scheduleSync = { type = "boolean", title = "Record machine status every minute", default = false }
+      recordProduction = { type = "boolean", title = "Also record counts and a production report for each run", default = false }
+      allowControl = { type = "boolean", title = "Permit starting and stopping jobs on machines", default = false }
+      operatorId = { type = "string", title = "Operator login ID used when stopping a job", default = "" }
+    }
+  }
+  actor = {
+    libraries = [
+      integration_library.clock,
+      integration_library.state,
+      integration_library.http,
+      integration_library.icelink,
+      integration_library.counters,
+      integration_library.cococo,
+      integration_library.status_mapping,
+      integration_library.today,
+      integration_library.runs,
+      integration_library.production,
+      integration_library.sync,
+      integration_library.control,
+      integration_library.handlers,
+    ]
+    actions = [
+      integration_action.list_devices,
+      integration_action.device_status,
+      integration_action.sync_now,
+      integration_action.control_status,
+      integration_action.start_job,
+      integration_action.stop_job,
+    ]
+    timers = [integration_timer.sync_status]
+  }
+}
+
+output "document" {
+  type = "model<integration_document>"
+  value = integration_document.this
+}

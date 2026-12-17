@@ -16,7 +16,7 @@ The module owns the integration and its release, a network and an HTTP device fo
 the iCE LiNK API, the service account with its IAM policy, and the installed
 instance. It does not create work centres.
 
-> **Status: 0.2.0.** Login, reading and recording status were tried against a live
+> **Status: 0.2.1.** Login, reading and recording status were tried against a live
 > iCE LiNK account. Starting and stopping a job have only been tested offline.
 
 ## Quick start
@@ -26,7 +26,7 @@ You need an iCE LiNK account with an Automation or Enterprise license.
 ```hcl
 module "icelink" {
   source = "github:cococo-integrations/horizon-icelink"
-  ref    = "v0.2.0"
+  ref    = "v0.2.1"
   inputs = {
     icelink_url        = "https://eu-rest-api.horizon-icelink.com/api/v1"
     account_id         = var.icelink_account_id
@@ -139,8 +139,9 @@ With `record_production` and `schedule_sync` on, every minute records:
 
 A **run** is the time a machine says Running or its counter rises. It ends after two
 quiet readings. Times are accurate to about a minute, and two short runs can merge.
-A run is marked `partial` in the report's metadata when the counter dropped or
-readings were missing for over five minutes.
+A run is marked `partial` in the report's metadata when its start or end was missed:
+the counter was reset, readings were missing for over five minutes, or recording
+began while it ran.
 
 The count is the machine's own total. iCE LiNK's live status has no waste, so the
 report leaves waste unknown. A report that CoCoCo refuses is kept and sent again.

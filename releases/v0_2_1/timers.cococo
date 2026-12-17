@@ -1,0 +1,7 @@
+# Fires every minute but only works when the instance configuration sets
+# scheduleSync.
+integration_timer "sync_status" {
+  name     = "sync_status"
+  schedule = { every = "1m" }
+  source   = file("lua/timers/sync_status.lua")
+}
