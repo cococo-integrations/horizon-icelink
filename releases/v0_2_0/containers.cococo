@@ -42,3 +42,63 @@ integration_data_container_schema "device_state" {
     }
   }
 }
+
+integration_data_container_schema "run_state" {
+  name        = "run_state"
+  description = "One machine's latest reading, the run it is in and ended runs not yet reported (key: iCE LiNK device ID)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      at    = { type = "number", description = "When the latest reading was taken, in epoch milliseconds." }
+      count = { type = "number", description = "Counter 0 at that reading." }
+      run = {
+        type                 = "object"
+        description          = "The run in progress."
+        additionalProperties = false
+        required             = ["from", "fromCount", "to", "toCount", "idle"]
+        properties = {
+          from      = { type = "number", description = "Start, in epoch milliseconds." }
+          fromCount = { type = "number", description = "Counter 0 at the start." }
+          to        = { type = "number", description = "The last reading at work, in epoch milliseconds." }
+          toCount   = { type = "number", description = "Counter 0 at that reading." }
+          idle      = { type = "number", description = "Quiet readings since." }
+          jobId     = { type = "string", description = "The iCE LiNK job ID, when the machine gave one." }
+        }
+      }
+      pending = {
+        type        = "array"
+        description = "Ended runs whose report is not written yet, oldest first."
+        items = {
+          type                 = "object"
+          additionalProperties = false
+          required             = ["from", "to", "count", "partial"]
+          properties = {
+            from    = { type = "number" }
+            to      = { type = "number" }
+            count   = { type = "number" }
+            partial = { type = "boolean", description = "True when part of the run may be missing." }
+            jobId   = { type = "string" }
+          }
+        }
+      }
+      ids = {
+        type                 = "object"
+        description          = "The machine's CoCoCo metrics."
+        additionalProperties = false
+        properties           = { total = { type = "string" }, speed = { type = "string" } }
+      }
+      link = {
+        type                 = "object"
+        description          = "The CoCoCo job found for a reported job ID, or none."
+        additionalProperties = false
+        required             = ["number"]
+        properties = {
+          number      = { type = "string", description = "The iCE LiNK job ID looked up." }
+          jobId       = { type = "string" }
+          operationId = { type = "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
--- Reads every machine once and records its status on its work centre. It only
--- reads from iCE LiNK.
+-- Reads every machine once and records its status on its work centre, and what
+-- it makes when that is asked for. It only reads from iCE LiNK.
 
 local M = {}
 
@@ -42,8 +42,9 @@ local function read(config)
   return status.devices, problems, status.stopped
 end
 
--- Returns { devices, recorded, problems, stopped? }.
-function M.run(config)
+-- Returns { devices, recorded, problems, stopped? }. with_production also
+-- records counts and runs.
+function M.run(config, with_production)
   local devices, problems, stopped = read(config)
   local recorded = 0
   if #devices > 0 then
@@ -63,6 +64,10 @@ function M.run(config)
       local saved, problem = pcall(save_count, device, at, config)
       if not saved then table.insert(problems, "device " .. device.deviceId .. ": " .. tostring(problem)) end
     end
+    if with_production then
+      local ran, found = pcall(function() return ctx.script.load("production").record(devices, centers, duplicates, at) end)
+      for _, problem in ipairs(ran and found or { tostring(found) }) do table.insert(problems, "production: " .. problem) end
+    end
   end
 
   local line = "status recorded for " .. recorded .. " of " .. #devices .. " machines"
@@ -74,10 +79,11 @@ function M.run(config)
   return { devices = #devices, recorded = recorded, problems = problems, stopped = stopped }
 end
 
--- The timer fires every minute whatever the setting.
+-- The timer fires every minute whatever the setting. Production is recorded
+-- only here: runs are told apart by readings a minute apart.
 function M.timer(config)
   if type(config) ~= "table" or config.scheduleSync ~= true then return nil end
-  return M.run(config)
+  return M.run(config, config.recordProduction == true)
 end
 
 return M

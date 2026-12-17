@@ -1,5 +1,5 @@
 -- What is kept between runs: the access token, and for each machine its count
--- for the day and the job started through CoCoCo. A failed read raises: it is
+-- for the day, the job started through CoCoCo and the production run it is in. A failed read raises: it is
 -- not evidence that a record is missing.
 
 local M = {}
@@ -7,6 +7,7 @@ local M = {}
 local TOKEN_KEY = "token"
 local TOKEN_SCHEMA = "token_state"
 local DEVICE_SCHEMA = "device_state"
+local RUN_SCHEMA = "run_state"
 
 local function get(key, schema)
   local ok, record = ctx.store.get(key, schema)
@@ -29,5 +30,11 @@ function M.save_token(token, ms) put(TOKEN_KEY, { token = token, obtainedAt = ms
 function M.device(id) return get(id, DEVICE_SCHEMA) or {} end
 
 function M.save_device(id, record) put(id, record, DEVICE_SCHEMA) end
+
+-- { at?, count?, run?, pending?, ids?, link? }, empty when never saved. Kept
+-- apart from the device record, which starting and stopping a job also writes.
+function M.run(id) return get(id, RUN_SCHEMA) or {} end
+
+function M.save_run(id, record) put(id, record, RUN_SCHEMA) end
 
 return M

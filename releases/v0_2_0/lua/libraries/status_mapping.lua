@@ -6,15 +6,16 @@
 
 local M = {}
 
--- status: { platform status, phase }
+-- status: { platform status, phase, text of a custom status }
 local STATUSES = {
   Running = { "RUNNING", "RUNNING" },
   ChangingOver = { "SETUP", "SETUP" },
   Idling = { "IDLE", "IDLE" },
   Stopped = { "STOPPED", "STOPPED" },
   Error = { "ERROR", "STOPPED" },
-  -- Seen live: what iCE LiNK's own dashboard calls "Power off".
-  Down = { "DOWN", "UNKNOWN" },
+  -- Seen live: what iCE LiNK's own dashboard calls "Power off". CoCoCo counts
+  -- DOWN as a breakdown, and a machine switched off overnight is not one.
+  Down = { "CUSTOM", "UNKNOWN", "Power off" },
 }
 
 function M.build(device, work_center_id, iso)
@@ -29,6 +30,7 @@ function M.build(device, work_center_id, iso)
   if known then
     input.status = known[1]
     input.toPhase = known[2]
+    input.customStatus = known[3]
   elseif device.status then
     input.status = "CUSTOM"
     input.customStatus = device.status

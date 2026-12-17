@@ -14,6 +14,7 @@ integration_document "this" {
   dataContainerSchemas = [
     integration_data_container_schema.token_state,
     integration_data_container_schema.device_state,
+    integration_data_container_schema.run_state,
   ]
   policy = {
     statements = [{
@@ -58,6 +59,7 @@ integration_document "this" {
       integration_library.status_mapping,
       integration_library.today,
       integration_library.runs,
+      integration_library.production,
       integration_library.sync,
       integration_library.control,
       integration_library.handlers,

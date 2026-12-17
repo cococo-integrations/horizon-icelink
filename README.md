@@ -4,17 +4,19 @@ A [CoCoCo](https://wearecococo.com) module that connects Horizon finishing
 machines through Horizon's iCE LiNK cloud:
 
 - **machine status**, recorded on CoCoCo work centres;
+- **production**, when asked for: each machine's counter and speed over time, and
+  one production report per run;
 - **live readings** on request: speed, counters, current job and today's count;
 - **starting and stopping barcode jobs**, only where an installation permits it.
 
-**Nothing happens by default.** The schedule and machine control are both off
-until you turn them on. Reading never changes anything in iCE LiNK.
+**Nothing happens by default.** The schedule, recording production and machine
+control are all off until you turn them on. Reading never changes anything in iCE LiNK.
 
 The module owns the integration and its release, a network and an HTTP device for
 the iCE LiNK API, the service account with its IAM policy, and the installed
 instance. It does not create work centres.
 
-> **Status: 0.1.2.** Login, reading and recording status were tried against a live
+> **Status: 0.2.0.** Login, reading and recording status were tried against a live
 > iCE LiNK account. Starting and stopping a job have only been tested offline.
 
 ## Quick start
@@ -24,7 +26,7 @@ You need an iCE LiNK account with an Automation or Enterprise license.
 ```hcl
 module "icelink" {
   source = "github:cococo-integrations/horizon-icelink"
-  ref    = "v0.1.2"
+  ref    = "v0.2.0"
   inputs = {
     icelink_url        = "https://eu-rest-api.horizon-icelink.com/api/v1"
     account_id         = var.icelink_account_id
@@ -48,7 +50,7 @@ work_center "folder" {
 3. Start the instance: a new one is paused. Then run `list_devices`. It shows every machine and the external ID its work centre
    needs.
 4. Run `sync_now` and look at the work centres.
-5. Turn on `schedule_sync`.
+5. Turn on `schedule_sync`, and `record_production` if you want counts and runs.
 
 ## Inputs
 
@@ -62,6 +64,7 @@ work_center "folder" {
 | `daylight_saving` | | `none` | `eu` adds an hour from the last Sunday of March to the last Sunday of October |
 | `device_ids` | | empty | Comma-separated devices to read. Empty reads every device |
 | `schedule_sync` | | `false` | Record status every minute |
+| `record_production` | | `false` | With `schedule_sync`, also record counts, progress and runs |
 | `allow_control` | | `false` | Permit `start_job` and `stop_job` |
 | `operator_id` | | empty | iCE LiNK login ID sent when stopping a job, which iCE LiNK requires |
 | `instance_name`, `network_name` | | `Horizon iCE LiNK` | Names in CoCoCo |
@@ -113,7 +116,7 @@ stop that worked.
 | Idling | `IDLE` |
 | Stopped | `STOPPED` |
 | Error | `ERROR` |
-| Down (shown as "Power off" in iCE LiNK) | `DOWN` |
+| Down (shown as "Power off" in iCE LiNK) | `CUSTOM`, "Power off": CoCoCo counts `DOWN` as a breakdown |
 | anything else | `CUSTOM`, with iCE LiNK's text |
 
 iCE LiNK does not say when a machine last reported, so a status is dated when it
@@ -122,6 +125,29 @@ was read.
 **Today's count** is the rise of life counter 0 since the day's first sync. It is
 marked `partial` when that sync came more than five minutes after midnight or the
 counter was reset. There is none until a sync has run that day.
+
+## Production
+
+With `record_production` and `schedule_sync` on, every minute records:
+
+| Record | Content | When |
+| --- | --- | --- |
+| Metric `icelink_<device ID>_total` | Life counter 0 | The machine is not off |
+| Metric `icelink_<device ID>_speed` | iCE LiNK's speed, for which it names no unit | The speed is above 0 |
+| Progress point | Count so far, pace per minute, phase | During a run |
+| Production report | Start, end and count, on the machine's work centre | Once, when a run ends |
+
+A **run** is the time a machine says Running or its counter rises. It ends after two
+quiet readings. Times are accurate to about a minute, and two short runs can merge.
+A run is marked `partial` in the report's metadata when the counter dropped or
+readings were missing for over five minutes.
+
+The count is the machine's own total. iCE LiNK's live status has no waste, so the
+report leaves waste unknown. A report that CoCoCo refuses is kept and sent again.
+
+**No job is ever created.** If the machine gives a job ID and one CoCoCo job has that
+number, the report is linked to it. Otherwise the report carries the ID as the
+grouping key `icelink_job_id` and is left not final, so that it can be linked later.
 
 ## Where iCE LiNK differs from its specification
 

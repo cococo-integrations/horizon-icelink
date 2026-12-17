@@ -69,3 +69,9 @@ integration_library "runs" {
   source = file("lua/libraries/runs.lua")
   source.test = file("tests/runs.test.lua")
 }
+
+integration_library "production" {
+  name = "production"
+  source = file("lua/libraries/production.lua")
+  source.test = file("tests/production.test.lua")
+}

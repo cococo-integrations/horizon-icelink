@@ -3,7 +3,7 @@ local subject = require("cococo.subject")
 
 -- options: devices, problems, stopped, centers, duplicates, refuse, failed
 local function fixture(options)
-  local f = { recorded = {}, saved = {}, loads = 0, warnings = 0 }
+  local f = { recorded = {}, saved = {}, loads = 0, warnings = 0, produced = 0 }
   t.mock.host("ctx.log.info"):using(function() end)
   t.mock.host("ctx.log.warn"):using(function() f.warnings = f.warnings + 1 end)
   local libraries = {
@@ -26,6 +26,11 @@ local function fixture(options)
     },
     status_mapping = { build = function(_, id) return { workCenterId = id } end },
     today = { update = function(record) if not options.no_counter then record.day = "today" end return record end },
+    production = { record = function(devices)
+      if options.production_fails then error("no production") end
+      f.produced = f.produced + #devices
+      return { "late" }
+    end },
     state = { device = function() return {} end, save_device = function(id)
       if options.store_fails then error("disk full") end
       f.saved[#f.saved + 1] = id
@@ -117,4 +122,24 @@ t.it("saves nothing for a machine without a counter", function()
   local f = fixture({ devices = { D1 }, centers = { ["icelink:d1"] = C1 }, no_counter = true })
   t.expect(f.sync.run({}).recorded):eq(1)
   t.expect(#f.saved):eq(0)
+end)
+
+t.it("records production only on the timer and only when asked to", function()
+  local options = { devices = { D1 }, centers = { ["icelink:d1"] = C1 } }
+  local f = fixture(options)
+  f.sync.timer({ scheduleSync = true })
+  f.sync.timer({ recordProduction = true })
+  f.sync.run({ scheduleSync = true, recordProduction = true })
+  t.expect(f.produced):eq(0)
+  local result = f.sync.timer({ scheduleSync = true, recordProduction = true })
+  t.expect(f.produced):eq(1)
+  t.expect(result.recorded):eq(1)
+  t.expect(mentions(result.problems, "late")):eq(true)
+end)
+
+t.it("keeps the statuses when production fails", function()
+  local f = fixture({ devices = { D1 }, centers = { ["icelink:d1"] = C1 }, production_fails = true })
+  local result = f.sync.timer({ scheduleSync = true, recordProduction = true })
+  t.expect(result.recorded):eq(1)
+  t.expect(mentions(result.problems, "no production")):eq(true)
 end)
